@@ -1,241 +1,323 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>CivicPulse AI</title>
-<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
-  * { box-sizing: border-box; }
-  body { background: #fff; color: #000; font-family: 'Segoe UI', system-ui, sans-serif; }
+:root {
+  --bg:       #f8f9fb;
+  --surface:  #ffffff;
+  --border:   #e2e5ea;
+  --border2:  #c8cdd6;
+  --text:     #0f1117;
+  --muted:    #6b7280;
+  --accent:   #1a1a2e;
+  --accent2:  #16213e;
+  --green:    #10b981;
+  --red:      #ef4444;
+  --yellow:   #f59e0b;
+  --blue:     #3b82f6;
+  --radius:   12px;
+  --shadow:   0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+  --shadow-lg:0 8px 32px rgba(0,0,0,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.6;min-height:100vh}
 
-  /* drag-drop zone */
-  #drop-zone { border: 2px dashed #000; transition: background 0.15s; }
-  #drop-zone.drag-over { background: #f0f0f0; }
+/* ── Layout ── */
+.page{max-width:860px;margin:0 auto;padding:24px 20px 60px}
 
-  /* terminal log */
-  #log-terminal {
-    background: #000; color: #00ff41;
-    font-family: 'Courier New', monospace; font-size: 13px;
-    height: 160px; overflow-y: auto; padding: 12px;
-    border: 2px solid #000;
-  }
-  .log-line { margin: 0; line-height: 1.6; }
-  .log-ok   { color: #00ff41; }
-  .log-err  { color: #ff4444; }
-  .log-info { color: #ffdd00; }
+/* ── Header ── */
+.header{display:flex;align-items:center;justify-content:space-between;padding:20px 32px;background:var(--accent);border-radius:var(--radius);margin-bottom:28px;box-shadow:var(--shadow-lg)}
+.header-left h1{font-size:22px;font-weight:800;color:#fff;letter-spacing:-.3px}
+.header-left p{font-size:12px;color:rgba(255,255,255,.55);margin-top:2px;font-weight:400}
+.phase-pill{background:rgba(255,255,255,.12);color:#fff;font-size:11px;font-family:'JetBrains Mono',monospace;font-weight:500;padding:6px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.2);white-space:nowrap}
 
-  /* tab active */
-  .tab-btn.active { background: #000; color: #fff; }
-  .tab-panel { display: none; }
-  .tab-panel.active { display: block; }
+/* ── Step indicator ── */
+.steps{display:flex;align-items:center;gap:0;margin-bottom:28px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:4px;overflow:hidden}
+.step{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 6px;border-radius:8px;font-size:12px;font-weight:500;color:var(--muted);transition:all .2s;cursor:default}
+.step.active{background:var(--accent);color:#fff}
+.step.done{color:var(--green)}
+.step-num{width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.step.done .step-num{background:var(--green);border-color:var(--green);color:#fff}
+.step.active .step-num{background:rgba(255,255,255,.25);border-color:rgba(255,255,255,.5)}
 
-  /* preview cards */
-  .preview-card { border: 2px solid #000; padding: 16px; font-size: 14px; white-space: pre-wrap; word-break: break-word; min-height: 120px; background: #fafafa; }
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);margin-bottom:20px}
+.card-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title span{font-size:16px}
 
-  /* hazard badge */
-  .hazard-low    { background:#000; color:#fff; }
-  .hazard-medium { background:#333; color:#fff; }
-  .hazard-high   { background:#000; color:#ff4444; border:2px solid #ff4444; }
+/* ── Drop zone ── */
+#drop-zone{border:2px dashed var(--border2);border-radius:10px;padding:40px 20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg)}
+#drop-zone:hover,#drop-zone.drag-over{border-color:var(--accent);background:#f0f1ff}
+#drop-zone .dz-icon{font-size:40px;margin-bottom:10px;display:block}
+#drop-zone .dz-title{font-weight:600;font-size:15px;color:var(--text)}
+#drop-zone .dz-sub{font-size:12px;color:var(--muted);margin-top:4px}
+#drop-zone input{display:none}
 
-  /* spinner */
-  .spinner { border:3px solid #eee; border-top:3px solid #000; border-radius:50%; width:20px; height:20px; animation:spin 0.7s linear infinite; display:inline-block; vertical-align:middle; }
-  @keyframes spin { to { transform:rotate(360deg); } }
+/* ── Image preview ── */
+#img-preview-wrap{display:none;margin-top:16px;position:relative}
+#img-preview{max-height:200px;border-radius:8px;border:1px solid var(--border);object-fit:cover;width:100%}
+.img-badge{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:3px 10px;border-radius:20px;font-family:'JetBrains Mono',monospace}
 
-  input[type=text], input[type=email] {
-    border: 2px solid #000; padding: 8px 12px; width: 100%;
-    font-size: 14px; outline: none; background: #fff;
-  }
-  input[type=text]:focus, input[type=email]:focus { background: #f9f9f9; }
+/* ── Inputs ── */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:6px}
+.field input{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:'Inter',sans-serif;color:var(--text);background:#fff;outline:none;transition:border-color .2s}
+.field input:focus{border-color:var(--accent)}
 
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .18s;font-family:'Inter',sans-serif}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--accent2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(26,26,46,.3)}
+.btn-outline{background:#fff;color:var(--text);border:1.5px solid var(--border2)}
+.btn-outline:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
+.btn-broadcast{background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;padding:14px 28px;font-size:14px;font-weight:700;border-radius:10px;width:100%;justify-content:center}
+.btn-broadcast:hover:not(:disabled){box-shadow:0 6px 20px rgba(26,26,46,.4);transform:translateY(-1px)}
 
-  /* scrollbar in terminal */
-  #log-terminal::-webkit-scrollbar { width: 6px; }
-  #log-terminal::-webkit-scrollbar-track { background: #111; }
-  #log-terminal::-webkit-scrollbar-thumb { background: #444; }
+/* ── KV grid ── */
+.kv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv-grid.cols-1{grid-template-columns:1fr}
+.kv{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+.kv.span2{grid-column:span 2}
+.kv-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:4px}
+.kv-value{font-size:13px;font-weight:500;color:var(--text);word-break:break-word}
+.hazard-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:6px;font-weight:700;font-size:13px}
+.hazard-low   {background:#dcfce7;color:#166534}
+.hazard-med   {background:#fef9c3;color:#854d0e}
+.hazard-high  {background:#fee2e2;color:#991b1b}
+
+/* ── Terminal ── */
+.terminal{background:#0d1117;border-radius:10px;overflow:hidden;border:1px solid #30363d}
+.terminal-bar{background:#161b22;padding:10px 16px;display:flex;align-items:center;gap:6px;border-bottom:1px solid #30363d}
+.t-dot{width:11px;height:11px;border-radius:50%}
+.terminal-body{padding:14px 16px;height:150px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.8}
+.terminal-body::-webkit-scrollbar{width:4px}
+.terminal-body::-webkit-scrollbar-track{background:#0d1117}
+.terminal-body::-webkit-scrollbar-thumb{background:#30363d;border-radius:2px}
+.log-ok  {color:#3fb950}
+.log-err {color:#f85149}
+.log-info{color:#d29922}
+.log-dim {color:#8b949e}
+
+/* ── Tabs ── */
+.tab-bar{display:flex;gap:4px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:16px}
+.tab-btn{flex:1;padding:8px 6px;border:none;background:transparent;border-radius:7px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif}
+.tab-btn.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ── Content preview ── */
+.preview-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word;min-height:110px;color:var(--text)}
+.preview-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.preview-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.char-count{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted)}
+.email-meta{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px;font-size:12px}
+.email-meta strong{color:var(--muted);font-weight:600}
+
+/* ── Dispatch result ── */
+.dispatch-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dispatch-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px}
+.dispatch-card.success{border-color:#bbf7d0;background:#f0fdf4}
+.dispatch-card.fail   {border-color:#fecaca;background:#fff5f5}
+.dispatch-icon{font-size:28px;margin-bottom:10px}
+.dispatch-ch  {font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.dispatch-det {font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted);word-break:break-all}
+
+/* ── Divider ── */
+.divider{border:none;border-top:1px solid var(--border);margin:20px 0}
+
+/* ── Spinner ── */
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .65s linear infinite;flex-shrink:0}
+.spinner-dark{border:2px solid var(--border);border-top-color:var(--accent)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Reset btn ── */
+.btn-reset{background:#fff;color:var(--text);border:1.5px solid var(--border2);margin-top:16px}
+.btn-reset:hover{background:var(--bg)}
+
+/* ── Hidden ── */
+.hidden{display:none!important}
+
+/* ── Responsive ── */
+@media(max-width:600px){
+  .kv-grid{grid-template-columns:1fr}
+  .kv.span2{grid-column:span 1}
+  .dispatch-grid{grid-template-columns:1fr}
+  .steps .step-label{display:none}
+  .header{padding:16px 20px}
+}
 </style>
 </head>
-<body class="min-h-screen">
+<body>
+<div class="page">
 
-<!-- ══════════════════════ HEADER ══════════════════════ -->
-<header class="border-b-2 border-black px-6 py-4 flex items-center justify-between">
-  <div>
-    <h1 class="text-2xl font-black tracking-tight">CivicPulse AI</h1>
-    <p class="text-xs text-gray-500 mt-0.5">Automated Civic Issue Reporter &amp; Broadcaster</p>
+  <!-- ═══ HEADER ═══ -->
+  <header class="header">
+    <div class="header-left">
+      <h1>⚡ CivicPulse AI</h1>
+      <p>Automated Civic Issue Reporter &amp; Multi-Channel Broadcaster</p>
+    </div>
+    <div id="phase-badge" class="phase-pill">STEP 1 / 4</div>
+  </header>
+
+  <!-- ═══ STEP INDICATOR ═══ -->
+  <div class="steps" id="step-bar">
+    <div class="step active" id="s1"><div class="step-num">1</div><span class="step-label">Upload</span></div>
+    <div class="step" id="s2"><div class="step-num">2</div><span class="step-label">Analyze</span></div>
+    <div class="step" id="s3"><div class="step-num">3</div><span class="step-label">Generate</span></div>
+    <div class="step" id="s4"><div class="step-num">4</div><span class="step-label">Broadcast</span></div>
   </div>
-  <div id="phase-badge" class="border-2 border-black px-3 py-1 text-xs font-mono font-bold">PHASE 1 OF 4</div>
-</header>
 
-<main class="max-w-4xl mx-auto px-4 py-8 space-y-8">
+  <!-- ═══ SECTION 1: UPLOAD ═══ -->
+  <div class="card" id="section-upload">
+    <div class="card-title"><span>📸</span> Upload Issue Photo</div>
 
-  <!-- ══════════════════════ STEP 1: UPLOAD ══════════════════════ -->
-  <section id="section-upload">
-    <h2 class="text-base font-black uppercase tracking-widest mb-4 border-b-2 border-black pb-2">01 — Upload Issue Photo</h2>
-
-    <!-- Drop zone -->
-    <div id="drop-zone" class="flex flex-col items-center justify-center p-10 mb-4 cursor-pointer select-none"
-         onclick="document.getElementById('file-input').click()">
-      <div id="drop-icon" class="text-4xl mb-2">📷</div>
-      <p id="drop-label" class="font-mono text-sm">Drag &amp; drop photo here, or click to browse</p>
-      <input id="file-input" type="file" accept="image/*" class="hidden" />
+    <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <span class="dz-icon">🖼️</span>
+      <div class="dz-title" id="dz-title">Drop your photo here</div>
+      <div class="dz-sub">or click to browse — JPG, PNG, WEBP up to 10MB</div>
+      <input id="file-input" type="file" accept="image/*"/>
     </div>
 
-    <!-- Preview -->
-    <div id="img-preview-wrap" class="hidden mb-4">
-      <img id="img-preview" src="" alt="preview" class="max-h-56 border-2 border-black object-contain" />
+    <div id="img-preview-wrap">
+      <img id="img-preview" src="" alt="preview"/>
+      <span class="img-badge" id="img-badge">image loaded</span>
     </div>
 
-    <!-- Location -->
-    <div class="mb-4">
-      <label class="block text-xs font-black uppercase tracking-widest mb-1">Location</label>
-      <input id="location-input" type="text" placeholder="e.g. MG Road, Bangalore" />
+    <hr class="divider"/>
+
+    <div class="field">
+      <label>Location</label>
+      <input id="location-input" type="text" placeholder="e.g. MG Road, Bangalore"/>
+    </div>
+    <div class="field">
+      <label>Your City</label>
+      <input id="city-input" type="text" placeholder="e.g. Bangalore"/>
     </div>
 
-    <button id="btn-analyze" onclick="runPhase1()"
-      class="bg-black text-white px-6 py-2 font-black text-sm uppercase tracking-widest hover:bg-gray-800 disabled:opacity-40"
-      disabled>
-      Analyze Image →
+    <button id="btn-analyze" class="btn btn-primary" onclick="runAll()" disabled>
+      Analyze &amp; Generate Report →
     </button>
-  </section>
+  </div>
 
-  <!-- ══════════════════════ STATUS TERMINAL ══════════════════════ -->
-  <section>
-    <h2 class="text-base font-black uppercase tracking-widest mb-2 border-b-2 border-black pb-2">Status Log</h2>
-    <div id="log-terminal"></div>
-  </section>
-
-  <!-- ══════════════════════ STEP 2: VISION RESULT ══════════════════════ -->
-  <section id="section-vision" class="hidden">
-    <h2 class="text-base font-black uppercase tracking-widest mb-4 border-b-2 border-black pb-2">02 — Vision Analysis Result</h2>
-    <div class="grid grid-cols-2 gap-3 text-sm" id="vision-grid"></div>
-    <div class="mt-4 flex gap-3">
-      <div>
-        <label class="block text-xs font-black uppercase tracking-widest mb-1">City</label>
-        <input id="city-input" type="text" style="width:200px" placeholder="e.g. Bangalore" />
+  <!-- ═══ STATUS TERMINAL ═══ -->
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="t-dot" style="background:#ff5f57"></div>
+        <div class="t-dot" style="background:#febc2e"></div>
+        <div class="t-dot" style="background:#28c840"></div>
+        <span style="margin-left:8px;font-size:11px;color:#8b949e;font-family:'JetBrains Mono',monospace">civicpulse — status log</span>
       </div>
+      <div class="terminal-body" id="log-terminal"></div>
     </div>
-    <button id="btn-resolve" onclick="runPhase2()"
-      class="mt-4 bg-black text-white px-6 py-2 font-black text-sm uppercase tracking-widest hover:bg-gray-800">
-      Resolve Authority →
+  </div>
+
+  <!-- ═══ SECTION 2: VISION RESULT ═══ -->
+  <div class="card hidden" id="section-vision">
+    <div class="card-title"><span>🔍</span> Vision Analysis Result</div>
+    <div class="kv-grid" id="vision-grid"></div>
+  </div>
+
+  <!-- ═══ SECTION 3: AUTHORITY ═══ -->
+  <div class="card hidden" id="section-authority">
+    <div class="card-title"><span>🏛️</span> Responsible Authority</div>
+    <div class="kv-grid" id="authority-grid"></div>
+  </div>
+
+  <!-- ═══ SECTION 4: CONTENT TABS ═══ -->
+  <div class="card hidden" id="section-content">
+    <div class="card-title"><span>✍️</span> Generated Content</div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="x">𝕏 Post</button>
+      <button class="tab-btn" data-tab="linkedin">LinkedIn</button>
+      <button class="tab-btn" data-tab="email">Email</button>
+      <button class="tab-btn" data-tab="youtube">YT Script</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-x">
+      <div class="preview-meta">
+        <span class="preview-label">𝕏 / Twitter Post</span>
+        <span class="char-count" id="x-char-count"></span>
+      </div>
+      <div class="preview-box" id="preview-x"></div>
+    </div>
+    <div class="tab-panel" id="tab-linkedin">
+      <div class="preview-meta"><span class="preview-label">LinkedIn Post</span></div>
+      <div class="preview-box" id="preview-linkedin"></div>
+    </div>
+    <div class="tab-panel" id="tab-email">
+      <div class="preview-meta"><span class="preview-label">Formal Email</span></div>
+      <div class="email-meta">
+        <div><strong>To:</strong> <span id="email-to"></span></div>
+        <div style="margin-top:4px"><strong>Subject:</strong> <span id="email-subject"></span></div>
+      </div>
+      <div class="preview-box" style="max-height:280px;overflow-y:auto" id="preview-email"></div>
+    </div>
+    <div class="tab-panel" id="tab-youtube">
+      <div class="preview-meta"><span class="preview-label">YouTube Short Script</span></div>
+      <div class="email-meta"><strong>Title:</strong> <span id="yt-title"></span></div>
+      <div class="preview-box" id="preview-youtube"></div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace" id="yt-tags"></div>
+    </div>
+
+    <hr class="divider"/>
+
+    <!-- Broadcast -->
+    <div class="card-title" style="margin-bottom:12px"><span>🚀</span> Execute Broadcast</div>
+    <div class="field" style="max-width:320px">
+      <label>Your Name (email signature)</label>
+      <input id="sender-name" type="text" placeholder="e.g. Ravi Kumar"/>
+    </div>
+    <button id="btn-dispatch" class="btn btn-broadcast" onclick="runPhase4()">
+      🚀 &nbsp;Execute Broadcast — Email + X Post
     </button>
-  </section>
+  </div>
 
-  <!-- ══════════════════════ STEP 3: AUTHORITY RESULT ══════════════════════ -->
-  <section id="section-authority" class="hidden">
-    <h2 class="text-base font-black uppercase tracking-widest mb-4 border-b-2 border-black pb-2">03 — Authority Resolved</h2>
-    <div class="grid grid-cols-3 gap-3 text-sm" id="authority-grid"></div>
-    <button id="btn-generate" onclick="runPhase3()"
-      class="mt-4 bg-black text-white px-6 py-2 font-black text-sm uppercase tracking-widest hover:bg-gray-800">
-      Generate Content →
-    </button>
-  </section>
+  <!-- ═══ SECTION 5: DISPATCH RESULT ═══ -->
+  <div class="card hidden" id="section-dispatch">
+    <div class="card-title"><span>📡</span> Broadcast Status</div>
+    <div class="dispatch-grid" id="dispatch-grid"></div>
+    <button class="btn btn-reset btn-outline" onclick="resetAll()">↩ &nbsp;Report Another Issue</button>
+  </div>
 
-  <!-- ══════════════════════ STEP 4: CONTENT TABS ══════════════════════ -->
-  <section id="section-content" class="hidden">
-    <h2 class="text-base font-black uppercase tracking-widest mb-4 border-b-2 border-black pb-2">04 — Generated Content</h2>
-
-    <!-- Tab bar -->
-    <div class="flex border-2 border-black mb-0" id="tab-bar">
-      <button class="tab-btn active flex-1 py-2 text-xs font-black uppercase tracking-widest border-r-2 border-black" data-tab="x">𝕏 Post</button>
-      <button class="tab-btn flex-1 py-2 text-xs font-black uppercase tracking-widest border-r-2 border-black" data-tab="linkedin">LinkedIn</button>
-      <button class="tab-btn flex-1 py-2 text-xs font-black uppercase tracking-widest border-r-2 border-black" data-tab="email">Email</button>
-      <button class="tab-btn flex-1 py-2 text-xs font-black uppercase tracking-widest" data-tab="youtube">YT Script</button>
-    </div>
-
-    <!-- Tab panels -->
-    <div class="border-2 border-t-0 border-black">
-      <div class="tab-panel active p-4" id="tab-x">
-        <div class="flex justify-between items-center mb-2">
-          <span class="text-xs font-mono text-gray-500">𝕏 / Twitter — max 280 chars</span>
-          <span id="x-char-count" class="text-xs font-mono font-bold"></span>
-        </div>
-        <div class="preview-card" id="preview-x"></div>
-      </div>
-      <div class="tab-panel p-4" id="tab-linkedin">
-        <div class="text-xs font-mono text-gray-500 mb-2">LinkedIn — Professional Post</div>
-        <div class="preview-card" id="preview-linkedin"></div>
-      </div>
-      <div class="tab-panel p-4" id="tab-email">
-        <div class="text-xs font-mono text-gray-500 mb-2">Formal Email — HTML complaint letter</div>
-        <div class="text-xs font-mono mb-2 border border-black p-2 bg-gray-50">
-          <strong>To:</strong> <span id="email-to"></span><br/>
-          <strong>Subject:</strong> <span id="email-subject"></span>
-        </div>
-        <div class="preview-card overflow-auto max-h-80" id="preview-email"></div>
-      </div>
-      <div class="tab-panel p-4" id="tab-youtube">
-        <div class="text-xs font-mono text-gray-500 mb-2">YouTube Short — 30-sec script</div>
-        <div class="mb-2 text-xs font-mono border border-black p-2 bg-gray-50">
-          <strong>Title:</strong> <span id="yt-title"></span>
-        </div>
-        <div class="preview-card" id="preview-youtube"></div>
-        <div id="yt-tags" class="mt-2 text-xs font-mono text-gray-500"></div>
-      </div>
-    </div>
-
-    <!-- Broadcast section -->
-    <div class="mt-6 border-2 border-black p-4">
-      <h3 class="text-sm font-black uppercase tracking-widest mb-3">Execute Broadcast</h3>
-      <div class="mb-3">
-        <label class="block text-xs font-black uppercase tracking-widest mb-1">Your Name (for email signature)</label>
-        <input id="sender-name" type="text" style="width:300px" placeholder="e.g. Ravi Kumar" />
-      </div>
-      <button id="btn-dispatch" onclick="runPhase4()"
-        class="bg-black text-white px-8 py-3 font-black text-sm uppercase tracking-widest hover:bg-gray-800 flex items-center gap-3">
-        <span>🚀 Execute Broadcast</span>
-      </button>
-    </div>
-  </section>
-
-  <!-- ══════════════════════ STEP 5: DISPATCH RESULT ══════════════════════ -->
-  <section id="section-dispatch" class="hidden">
-    <h2 class="text-base font-black uppercase tracking-widest mb-4 border-b-2 border-black pb-2">05 — Broadcast Status</h2>
-    <div class="grid grid-cols-2 gap-4" id="dispatch-grid"></div>
-    <button onclick="resetAll()"
-      class="mt-6 border-2 border-black px-6 py-2 font-black text-sm uppercase tracking-widest hover:bg-black hover:text-white transition-colors">
-      ↩ Report Another Issue
-    </button>
-  </section>
-
-</main>
-
-<footer class="border-t-2 border-black mt-16 py-4 text-center text-xs text-gray-400 font-mono">
-  CivicPulse AI — Hackathon Build — Powered by Gemini 2.0 Flash
-</footer>
+</div><!-- /page -->
 
 <script>
-// ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════
 // STATE
-// ══════════════════════════════════════════════════
-let state = { imageB64: null, mimeType: null, vision: null, authority: null, content: null };
+// ══════════════════════════════════════════════
+let state = { imageB64:null, mimeType:null, vision:null, authority:null, content:null };
 
-// ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════
 // LOGGER
-// ══════════════════════════════════════════════════
-function log(msg, type = 'ok') {
+// ══════════════════════════════════════════════
+function log(msg, type='dim') {
   const el = document.getElementById('log-terminal');
   const p  = document.createElement('p');
-  p.className = `log-line log-${type}`;
-  const ts = new Date().toLocaleTimeString('en-GB', { hour12: false });
-  p.textContent = `[${ts}] ${msg}`;
+  const ts = new Date().toLocaleTimeString('en-GB',{hour12:false});
+  p.className = 'log-'+type;
+  p.textContent = `[${ts}]  ${msg}`;
   el.appendChild(p);
   el.scrollTop = el.scrollHeight;
 }
 
-// ══════════════════════════════════════════════════
-// FILE / DRAG-DROP
-// ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════
+// FILE HANDLING
+// ══════════════════════════════════════════════
 const dropZone  = document.getElementById('drop-zone');
 const fileInput = document.getElementById('file-input');
 
-dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
-dropZone.addEventListener('drop', e => {
-  e.preventDefault();
-  dropZone.classList.remove('drag-over');
-  handleFile(e.dataTransfer.files[0]);
-});
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); handleFile(e.dataTransfer.files[0]); });
 fileInput.addEventListener('change', () => handleFile(fileInput.files[0]));
 
 function handleFile(file) {
@@ -246,256 +328,233 @@ function handleFile(file) {
     state.mimeType = file.type || 'image/jpeg';
     state.imageB64 = dataUrl.split(',')[1];
     document.getElementById('img-preview').src = dataUrl;
-    document.getElementById('img-preview-wrap').classList.remove('hidden');
-    document.getElementById('drop-label').textContent = file.name;
-    document.getElementById('btn-analyze').disabled = false;
+    document.getElementById('img-preview-wrap').style.display = 'block';
+    document.getElementById('img-badge').textContent = file.name;
+    document.getElementById('dz-title').textContent  = '✓ ' + file.name;
+    document.getElementById('btn-analyze').disabled  = false;
     log(`Image loaded: ${file.name} (${(file.size/1024).toFixed(1)} KB)`, 'info');
   };
   reader.readAsDataURL(file);
 }
 
-// ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════
 // TABS
-// ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
-    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
   });
 });
 
-// ══════════════════════════════════════════════════
-// PHASE BADGE
-// ══════════════════════════════════════════════════
-function setPhase(n) {
-  document.getElementById('phase-badge').textContent = `PHASE ${n} OF 4`;
+// ══════════════════════════════════════════════
+// STEP INDICATOR
+// ══════════════════════════════════════════════
+function setStep(n) {
+  document.getElementById('phase-badge').textContent = `STEP ${n} / 4`;
+  [1,2,3,4].forEach(i => {
+    const el = document.getElementById('s'+i);
+    el.classList.remove('active','done');
+    if (i < n)  el.classList.add('done');
+    if (i === n) el.classList.add('active');
+    if (i < n) el.querySelector('.step-num').textContent = '✓';
+  });
 }
 
-// ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════
 // HELPERS
-// ══════════════════════════════════════════════════
-function show(id)   { document.getElementById(id).classList.remove('hidden'); }
-function setBusy(btnId, busy, label) {
+// ══════════════════════════════════════════════
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+
+function setBusy(btnId, busy, idleHTML) {
   const btn = document.getElementById(btnId);
   btn.disabled = busy;
   btn.innerHTML = busy
-    ? `<span class="spinner mr-2"></span>${label}…`
-    : btn.dataset.orig || btn.innerHTML;
-  if (!busy && btn.dataset.orig) btn.innerHTML = btn.dataset.orig;
+    ? `<span class="spinner"></span> Processing…`
+    : idleHTML;
 }
-function kv(k, v, full = false) {
-  return `<div class="border-2 border-black p-3 ${full ? 'col-span-2' : ''}">
-    <div class="text-xs font-black uppercase tracking-widest text-gray-500 mb-1">${k}</div>
-    <div class="font-mono text-sm break-words">${v}</div>
+
+function hazardClass(s) {
+  if (s <= 3) return 'hazard-low';
+  if (s <= 6) return 'hazard-med';
+  return 'hazard-high';
+}
+
+function kv(label, value, span2=false) {
+  return `<div class="kv${span2?' span2':''}">
+    <div class="kv-label">${label}</div>
+    <div class="kv-value">${value}</div>
   </div>`;
 }
-function hazardColor(score) {
-  if (score <= 3) return 'text-green-700';
-  if (score <= 6) return 'text-yellow-600';
-  return 'text-red-600 font-black';
-}
 
-// ══════════════════════════════════════════════════
-// PHASE 1 — Vision
-// ══════════════════════════════════════════════════
-async function runPhase1() {
+// ══════════════════════════════════════════════
+// RUN ALL (Phases 1+2+3 in sequence, auto-flow)
+// ══════════════════════════════════════════════
+async function runAll() {
   const location = document.getElementById('location-input').value.trim();
+  const city     = document.getElementById('city-input').value.trim();
   if (!location) { log('Location is required.', 'err'); return; }
+  if (!city)     { log('City is required.', 'err'); return; }
   if (!state.imageB64) { log('No image loaded.', 'err'); return; }
 
-  setPhase(1);
-  document.getElementById('btn-analyze').disabled = true;
-  document.getElementById('btn-analyze').innerHTML = '<span class="spinner mr-2"></span>Analyzing image…';
-  log('Sending image to Vision Analysis Engine…', 'info');
+  setBusy('btn-analyze', true);
+  await runPhase1(location);
+  if (!state.vision) { setBusy('btn-analyze', false, 'Analyze &amp; Generate Report →'); return; }
+  await runPhase2(city);
+  if (!state.authority) { setBusy('btn-analyze', false, 'Analyze &amp; Generate Report →'); return; }
+  await runPhase3(location);
+  setBusy('btn-analyze', false, 'Analyze &amp; Generate Report →');
+}
 
+// ══════════════════════════════════════════════
+// PHASE 1 — Vision
+// ══════════════════════════════════════════════
+async function runPhase1(location) {
+  setStep(1);
+  log('Sending image to Vision Analysis Engine…', 'info');
   try {
     const res  = await fetch('/api/vision-analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image_base64: state.imageB64, mime_type: state.mimeType, location }),
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ image_base64:state.imageB64, mime_type:state.mimeType, location }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || res.statusText);
-
     state.vision = data;
-    log(`✔ Vision OK — ${data.issue_title} [Hazard: ${data.hazard_score}/10]`, 'ok');
+    log(`✔ Vision OK — "${data.issue_title}"  [Hazard: ${data.hazard_score}/10]`, 'ok');
 
-    // Render vision grid
-    const g = document.getElementById('vision-grid');
-    g.innerHTML =
+    const hc = hazardClass(data.hazard_score);
+    document.getElementById('vision-grid').innerHTML =
       kv('Category', data.category) +
-      kv('Hazard Score', `<span class="${hazardColor(data.hazard_score)}">${data.hazard_score} / 10</span>`) +
-      kv('Issue Title', data.issue_title) +
+      kv('Hazard Score', `<span class="hazard-badge ${hc}">${data.hazard_score} / 10</span>`) +
       kv('Department', data.department) +
+      kv('Issue Title', data.issue_title) +
       kv('Technical Description', data.technical_description, true);
-
     show('section-vision');
-    document.getElementById('city-input').focus();
-    document.getElementById('btn-analyze').innerHTML = 'Analyze Image →';
-    document.getElementById('btn-analyze').disabled = false;
-    setPhase(2);
-  } catch (err) {
+    setStep(2);
+  } catch(err) {
     log(`✘ Vision failed: ${err.message}`, 'err');
-    document.getElementById('btn-analyze').innerHTML = 'Analyze Image →';
-    document.getElementById('btn-analyze').disabled = false;
+    state.vision = null;
   }
 }
 
-// ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════
 // PHASE 2 — Authority
-// ══════════════════════════════════════════════════
-async function runPhase2() {
-  const city = document.getElementById('city-input').value.trim();
-  if (!city) { log('City is required.', 'err'); return; }
-
-  const btn = document.getElementById('btn-resolve');
-  btn.dataset.orig = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner mr-2"></span>Fetching authority…';
+// ══════════════════════════════════════════════
+async function runPhase2(city) {
   log(`Resolving authority for city="${city}" dept="${state.vision.department}"…`, 'info');
-
   try {
     const res  = await fetch('/api/resolve-authorities', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ city, department: state.vision.department }),
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ city, department:state.vision.department }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || res.statusText);
-
     state.authority = data;
     log(`✔ Authority resolved (${data._source}): ${data.department_full_name}`, 'ok');
 
-    const g = document.getElementById('authority-grid');
-    g.innerHTML =
-      kv('Full Department Name', data.department_full_name) +
-      kv('X Handles', data.x_handles.join(', ')) +
-      kv('Official Email', data.official_email);
-
+    document.getElementById('authority-grid').innerHTML =
+      kv('Department', data.department_full_name) +
+      kv('Official Email', data.official_email) +
+      kv('X Handles', data.x_handles.join('  '), true);
     show('section-authority');
-    btn.innerHTML = 'Resolve Authority →';
-    btn.disabled  = false;
-    setPhase(3);
-  } catch (err) {
+    setStep(3);
+  } catch(err) {
     log(`✘ Authority failed: ${err.message}`, 'err');
-    btn.innerHTML = 'Resolve Authority →';
-    btn.disabled  = false;
+    state.authority = null;
   }
 }
 
-// ══════════════════════════════════════════════════
-// PHASE 3 — Generate Content
-// ══════════════════════════════════════════════════
-async function runPhase3() {
-  const btn = document.getElementById('btn-generate');
-  btn.dataset.orig = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner mr-2"></span>Generating copy…';
-  log('Generating multi-channel content…', 'info');
-
-  const location = document.getElementById('location-input').value.trim();
-
+// ══════════════════════════════════════════════
+// PHASE 3 — Content
+// ══════════════════════════════════════════════
+async function runPhase3(location) {
+  log('Generating multi-channel content (X, LinkedIn, Email, YouTube)…', 'info');
   try {
     const res  = await fetch('/api/generate-content', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ vision: state.vision, authority: state.authority, location }),
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ vision:state.vision, authority:state.authority, location }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || res.statusText);
-
     state.content = data;
-    log('✔ Content generated for 4 channels: X, LinkedIn, Email, YouTube', 'ok');
+    log('✔ Content generated for 4 channels', 'ok');
 
-    // Populate tabs
-    document.getElementById('preview-x').textContent       = data.x_post;
-    document.getElementById('x-char-count').textContent    = `${data.x_post.length} / 280`;
+    document.getElementById('preview-x').textContent        = data.x_post;
+    document.getElementById('x-char-count').textContent     = `${data.x_post.length} / 280 chars`;
     document.getElementById('preview-linkedin').textContent = data.linkedin_post;
-
-    document.getElementById('email-to').textContent      = state.authority.official_email;
-    document.getElementById('email-subject').textContent = data.email.subject;
-    document.getElementById('preview-email').innerHTML   = data.email.body;
-
-    document.getElementById('yt-title').textContent        = data.youtube_script.title;
-    document.getElementById('preview-youtube').textContent = data.youtube_script.script;
-    document.getElementById('yt-tags').textContent         = (data.youtube_script.tags || []).join(' ');
+    document.getElementById('email-to').textContent         = state.authority.official_email;
+    document.getElementById('email-subject').textContent    = data.email.subject;
+    document.getElementById('preview-email').innerHTML      = data.email.body;
+    document.getElementById('yt-title').textContent         = data.youtube_script.title;
+    document.getElementById('preview-youtube').textContent  = data.youtube_script.script;
+    document.getElementById('yt-tags').textContent          = (data.youtube_script.tags||[]).join(' ');
 
     show('section-content');
-    btn.innerHTML = 'Generate Content →';
-    btn.disabled  = false;
-    setPhase(4);
-  } catch (err) {
+    setStep(4);
+    log('Ready to broadcast. Review content above then hit Execute Broadcast.', 'info');
+  } catch(err) {
     log(`✘ Content generation failed: ${err.message}`, 'err');
-    btn.innerHTML = 'Generate Content →';
-    btn.disabled  = false;
   }
 }
 
-// ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════
 // PHASE 4 — Dispatch
-// ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════
 async function runPhase4() {
-  const btn = document.getElementById('btn-dispatch');
-  btn.dataset.orig = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner mr-2"></span>Broadcasting…';
+  setBusy('btn-dispatch', true);
   log('Executing broadcast — email + X post…', 'info');
-
   const senderName = document.getElementById('sender-name').value.trim() || 'CivicPulse AI';
-
   try {
     const res  = await fetch('/api/dispatch', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: state.content, authority: state.authority, sender_name: senderName }),
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ content:state.content, authority:state.authority, sender_name:senderName }),
     });
     const data = await res.json();
     if (res.status >= 500) throw new Error(data.error || res.statusText);
 
-    const channels = data.channels;
-    log(`✔ Email: ${channels.email.checkmark} sent=${channels.email.sent}`, channels.email.sent ? 'ok' : 'err');
-    log(`✔ X:     ${channels.x.checkmark} sent=${channels.x.sent} mode=${channels.x.detail?.mode || '?'}`, channels.x.sent ? 'ok' : 'err');
+    const ch = data.channels;
+    log(`Email: ${ch.email.sent ? '✔ sent' : '✘ failed'}`, ch.email.sent?'ok':'err');
+    log(`X post: ${ch.x.sent ? '✔ dispatched ('+ch.x.detail?.mode+')' : '✘ failed'}`, ch.x.sent?'ok':'err');
 
-    const g = document.getElementById('dispatch-grid');
-    g.innerHTML = Object.entries(channels).map(([ch, v]) => `
-      <div class="border-2 border-black p-4">
-        <div class="text-2xl mb-2">${v.sent ? '✔' : '✘'}</div>
-        <div class="font-black uppercase text-sm tracking-widest mb-1">${ch.toUpperCase()}</div>
-        <div class="text-xs font-mono text-gray-600 break-words">${JSON.stringify(v.detail, null, 2)}</div>
+    document.getElementById('dispatch-grid').innerHTML = Object.entries(ch).map(([name, v]) => `
+      <div class="dispatch-card ${v.sent?'success':'fail'}">
+        <div class="dispatch-icon">${v.sent ? '✅' : '❌'}</div>
+        <div class="dispatch-ch">${name.toUpperCase()}</div>
+        <div class="dispatch-det">${JSON.stringify(v.detail, null, 2)}</div>
       </div>`).join('');
 
     show('section-dispatch');
-    btn.innerHTML = '🚀 Execute Broadcast';
-    btn.disabled  = false;
-  } catch (err) {
+    setBusy('btn-dispatch', false, '🚀 &nbsp;Execute Broadcast — Email + X Post');
+  } catch(err) {
     log(`✘ Dispatch failed: ${err.message}`, 'err');
-    btn.innerHTML = '🚀 Execute Broadcast';
-    btn.disabled  = false;
+    setBusy('btn-dispatch', false, '🚀 &nbsp;Execute Broadcast — Email + X Post');
   }
 }
 
-// ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════
 // RESET
-// ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════
 function resetAll() {
-  state = { imageB64: null, mimeType: null, vision: null, authority: null, content: null };
-  ['section-vision','section-authority','section-content','section-dispatch'].forEach(id =>
-    document.getElementById(id).classList.add('hidden'));
+  state = { imageB64:null, mimeType:null, vision:null, authority:null, content:null };
+  ['section-vision','section-authority','section-content','section-dispatch']
+    .forEach(id => document.getElementById(id).classList.add('hidden'));
   document.getElementById('log-terminal').innerHTML = '';
-  document.getElementById('img-preview-wrap').classList.add('hidden');
-  document.getElementById('drop-label').textContent = 'Drag & drop photo here, or click to browse';
-  document.getElementById('location-input').value = '';
-  document.getElementById('btn-analyze').disabled = true;
-  document.getElementById('btn-analyze').innerHTML = 'Analyze Image →';
-  document.getElementById('file-input').value = '';
-  setPhase(1);
-  log('Reset. Ready for new issue.', 'info');
+  document.getElementById('img-preview-wrap').style.display = 'none';
+  document.getElementById('dz-title').textContent  = 'Drop your photo here';
+  document.getElementById('location-input').value  = '';
+  document.getElementById('city-input').value      = '';
+  document.getElementById('btn-analyze').disabled  = true;
+  document.getElementById('btn-analyze').innerHTML = 'Analyze &amp; Generate Report →';
+  document.getElementById('file-input').value      = '';
+  setStep(1);
+  log('Reset complete. Ready for new issue.', 'info');
 }
 
-// Init log
+// ── Init ──
 log('CivicPulse AI ready. Upload a photo to begin.', 'info');
+setStep(1);
 </script>
 </body>
 </html>
