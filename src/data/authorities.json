@@ -1,0 +1,144 @@
+{
+  "bangalore": {
+    "PWD": {
+      "department_full_name": "Public Works Department Karnataka",
+      "x_handles": ["@PWDKarnataka", "@BBMPBBMP"],
+      "official_email": "pwd-complaints@karnataka.gov.in"
+    },
+    "Municipal Corporation": {
+      "department_full_name": "Bruhat Bengaluru Mahanagara Palike",
+      "x_handles": ["@BBMPBBMP", "@CMofKarnataka"],
+      "official_email": "commissioner@bbmp.gov.in"
+    },
+    "BESCOM": {
+      "department_full_name": "Bangalore Electricity Supply Company",
+      "x_handles": ["@BESCOM_Official"],
+      "official_email": "cmd@bescom.co.in"
+    },
+    "BWSSB": {
+      "department_full_name": "Bangalore Water Supply & Sewerage Board",
+      "x_handles": ["@bwssb_official"],
+      "official_email": "chairman@bwssb.org"
+    },
+    "Traffic Police": {
+      "department_full_name": "Bengaluru City Traffic Police",
+      "x_handles": ["@BlrCityPolice", "@CPBlr"],
+      "official_email": "cp.bengaluru@ksp.gov.in"
+    }
+  },
+  "mumbai": {
+    "PWD": {
+      "department_full_name": "Public Works Department Maharashtra",
+      "x_handles": ["@MaharashtraPWD"],
+      "official_email": "secretary.pwd@maharashtra.gov.in"
+    },
+    "Municipal Corporation": {
+      "department_full_name": "Brihanmumbai Municipal Corporation",
+      "x_handles": ["@mybmc", "@mybmcWardNS"],
+      "official_email": "complaints@mcgm.gov.in"
+    },
+    "BEST": {
+      "department_full_name": "Brihanmumbai Electric Supply & Transport",
+      "x_handles": ["@myBEST_Mumbai"],
+      "official_email": "gm@bestundertaking.com"
+    },
+    "Traffic Police": {
+      "department_full_name": "Mumbai Traffic Police",
+      "x_handles": ["@MTPHereToHelp"],
+      "official_email": "jointcp.traffic@mahapolice.gov.in"
+    }
+  },
+  "delhi": {
+    "PWD": {
+      "department_full_name": "Public Works Department Delhi",
+      "x_handles": ["@DelhiPWD"],
+      "official_email": "secy.pwd@delhi.gov.in"
+    },
+    "Municipal Corporation": {
+      "department_full_name": "Municipal Corporation of Delhi",
+      "x_handles": ["@MCD_Delhi"],
+      "official_email": "commissioner@mcdonline.nic.in"
+    },
+    "BSES": {
+      "department_full_name": "BSES Rajdhani Power Limited",
+      "x_handles": ["@BSESDelhi"],
+      "official_email": "customercare@bsesdelhi.com"
+    },
+    "DJB": {
+      "department_full_name": "Delhi Jal Board",
+      "x_handles": ["@DelhiJalBoard"],
+      "official_email": "ceo@delhijalboard.nic.in"
+    },
+    "Traffic Police": {
+      "department_full_name": "Delhi Traffic Police",
+      "x_handles": ["@dtptraffic"],
+      "official_email": "jcp-traffic@delhipolice.gov.in"
+    }
+  },
+  "chennai": {
+    "PWD": {
+      "department_full_name": "Public Works Department Tamil Nadu",
+      "x_handles": ["@tnpwddept"],
+      "official_email": "secretary@tnpwd.gov.in"
+    },
+    "Municipal Corporation": {
+      "department_full_name": "Greater Chennai Corporation",
+      "x_handles": ["@chennaicorp"],
+      "official_email": "commissioner@chennaicorporation.gov.in"
+    },
+    "TANGEDCO": {
+      "department_full_name": "Tamil Nadu Generation & Distribution Corporation",
+      "x_handles": ["@TangedcoLtd"],
+      "official_email": "cmd@tangedco.gov.in"
+    },
+    "Traffic Police": {
+      "department_full_name": "Chennai City Traffic Police",
+      "x_handles": ["@chennaitraffic"],
+      "official_email": "addlcp-traffic@tnpolice.gov.in"
+    }
+  },
+  "hyderabad": {
+    "PWD": {
+      "department_full_name": "Public Works Department Telangana",
+      "x_handles": ["@TelanganaPWD"],
+      "official_email": "secretary.pwd@telangana.gov.in"
+    },
+    "Municipal Corporation": {
+      "department_full_name": "Greater Hyderabad Municipal Corporation",
+      "x_handles": ["@GHMCOnline"],
+      "official_email": "commissioner@ghmc.gov.in"
+    },
+    "TSSPDCL": {
+      "department_full_name": "Telangana State Southern Power Distribution Company",
+      "x_handles": ["@TSSPDCL"],
+      "official_email": "cmd@tsspdcl.co.in"
+    },
+    "Traffic Police": {
+      "department_full_name": "Hyderabad City Traffic Police",
+      "x_handles": ["@HYDTP"],
+      "official_email": "addlcp-traffic@tspolice.gov.in"
+    }
+  },
+  "_default": {
+    "PWD": {
+      "department_full_name": "Public Works Department",
+      "x_handles": ["@MinistryOfRoadTransport"],
+      "official_email": "helpdesk@nhai.org"
+    },
+    "Municipal Corporation": {
+      "department_full_name": "Municipal Corporation",
+      "x_handles": ["@MoHUA_India"],
+      "official_email": "jssharma@nic.in"
+    },
+    "Traffic Police": {
+      "department_full_name": "City Traffic Police",
+      "x_handles": ["@CPDelhi"],
+      "official_email": "dgp@police.gov.in"
+    },
+    "_generic": {
+      "department_full_name": "Municipal Civic Authority",
+      "x_handles": ["@MoHUA_India"],
+      "official_email": "helpdesk@moud.gov.in"
+    }
+  }
+}
