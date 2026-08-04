@@ -48,22 +48,35 @@ Generate ONLY a valid JSON object (no markdown) with this exact schema:
  * @param {string} location  - Human-readable location string
  * @returns {Promise<Object>} - { x_post, linkedin_post, email, youtube_script }
  */
+async function callWithRetry(fn, retries = 3) {
+  for (let i = 0; i < retries; i++) {
+    try { return await fn(); }
+    catch (err) {
+      const is429      = err.message && err.message.includes('429');
+      const delayMatch = err.message && err.message.match(/"retryDelay":"(\d+)s"/);
+      const delaySec   = delayMatch ? parseInt(delayMatch[1]) : 5;
+      if (is429 && i < retries - 1) {
+        console.warn(`[Gemini] 429 — retrying in ${delaySec}s (attempt ${i+1}/${retries})`);
+        await new Promise(r => setTimeout(r, delaySec * 1000));
+      } else throw err;
+    }
+  }
+}
+
 async function generateContent(vision, authority, location) {
   const prompt = buildPrompt(vision, authority, location);
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.0-flash',
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    config: { responseMimeType: 'application/json' },
-  });
+  const parsed = await callWithRetry(() =>
+    ai.models.generateContent({
+      model: 'gemini-2.0-flash',
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      config: { responseMimeType: 'application/json' },
+    }).then(r => JSON.parse(r.text.trim()))
+  );
 
-  const parsed = JSON.parse(response.text.trim());
-
-  // Enforce 280-char limit on X post (hard truncate with ellipsis if AI slips)
   if (parsed.x_post && parsed.x_post.length > 280) {
     parsed.x_post = parsed.x_post.slice(0, 277) + '...';
   }
-
   return parsed;
 }
 

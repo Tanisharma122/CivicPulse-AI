@@ -32,23 +32,31 @@ function lookupFallback(city, department) {
  * Falls back to authorities.json on any error.
  */
 async function resolveAuthorities(city, department) {
-  // Always have fallback ready
   const fallbackResult = lookupFallback(city, department);
 
   try {
     const prompt = `${RESOLVE_PROMPT}\n\nCity: ${city}\nDepartment: ${department}`;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.0-flash',
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      config: {
-        responseMimeType: 'application/json',
-        tools: [{ googleSearch: {} }],
-      },
-    });
-
-    const raw = response.text.trim();
-    const parsed = JSON.parse(raw);
+    let parsed;
+    for (let i = 0; i < 3; i++) {
+      try {
+        const response = await ai.models.generateContent({
+          model: 'gemini-2.0-flash',
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          config: { responseMimeType: 'application/json', tools: [{ googleSearch: {} }] },
+        });
+        parsed = JSON.parse(response.text.trim());
+        break;
+      } catch (e) {
+        const is429      = e.message && e.message.includes('429');
+        const delayMatch = e.message && e.message.match(/"retryDelay":"(\d+)s"/);
+        const delaySec   = delayMatch ? parseInt(delayMatch[1]) : 5;
+        if (is429 && i < 2) {
+          console.warn(`[Gemini] 429 — retrying authority in ${delaySec}s`);
+          await new Promise(r => setTimeout(r, delaySec * 1000));
+        } else throw e;
+      }
+    }
 
     // Validate required keys
     const required = ['department_full_name', 'x_handles', 'official_email'];
