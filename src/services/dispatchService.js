@@ -1,5 +1,7 @@
 'use strict';
 const nodemailer = require('nodemailer');
+const crypto     = require('crypto');
+const https      = require('https');
 const config     = require('../config/env');
 
 // ─── Email Dispatcher ────────────────────────────────────────────────────────
@@ -9,74 +11,111 @@ function buildTransport() {
     host:   config.smtpHost,
     port:   config.smtpPort,
     secure: config.smtpPort === 465,
-    auth: {
-      user: config.smtpUser,
-      pass: config.smtpPass,
-    },
+    auth: { user: config.smtpUser, pass: config.smtpPass },
   });
 }
 
 async function dispatchEmail({ to, subject, htmlBody, fromName }) {
   const transporter = buildTransport();
-
   const info = await transporter.sendMail({
     from:    `"${fromName || 'CivicPulse AI'}" <${config.smtpUser}>`,
-    to,
-    subject,
-    html: htmlBody,
+    to, subject, html: htmlBody,
   });
-
   return { message_id: info.messageId, accepted: info.accepted };
 }
 
+// ─── OAuth 1.0a helper (pure Node.js crypto — no extra packages) ─────────────
+
+function oauthSign({ method, url, apiKey, apiSecret, accessToken, accessSecret }) {
+  const nonce     = crypto.randomBytes(16).toString('hex');
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+
+  const params = {
+    oauth_consumer_key:     apiKey,
+    oauth_nonce:            nonce,
+    oauth_signature_method: 'HMAC-SHA1',
+    oauth_timestamp:        timestamp,
+    oauth_token:            accessToken,
+    oauth_version:          '1.0',
+  };
+
+  // Build base string
+  const paramStr = Object.keys(params).sort()
+    .map(k => `${encodeURIComponent(k)}=${encodeURIComponent(params[k])}`)
+    .join('&');
+
+  const baseStr = [
+    method.toUpperCase(),
+    encodeURIComponent(url),
+    encodeURIComponent(paramStr),
+  ].join('&');
+
+  const signingKey = `${encodeURIComponent(apiSecret)}&${encodeURIComponent(accessSecret)}`;
+  const signature  = crypto.createHmac('sha1', signingKey).update(baseStr).digest('base64');
+
+  params.oauth_signature = signature;
+
+  const header = 'OAuth ' + Object.keys(params)
+    .map(k => `${encodeURIComponent(k)}="${encodeURIComponent(params[k])}"`)
+    .join(', ');
+
+  return header;
+}
+
 // ─── X (Twitter) Dispatcher ──────────────────────────────────────────────────
-// Real Twitter API v2 posting (needs TWITTER_BEARER_TOKEN + OAuth 1.0a creds).
-// Falls back to a structured webhook/log if credentials are absent.
+// Uses Twitter API v2 POST /2/tweets with OAuth 1.0a (Read+Write permission).
+// Falls back to log mode when credentials are absent.
+
+function httpsPost(url, headers, body) {
+  return new Promise((resolve, reject) => {
+    const u    = new URL(url);
+    const data = JSON.stringify(body);
+    const req  = https.request({
+      hostname: u.hostname, path: u.pathname,
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) },
+    }, res => {
+      let raw = '';
+      res.on('data', c => raw += c);
+      res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(raw) }));
+    });
+    req.on('error', reject);
+    req.write(data);
+    req.end();
+  });
+}
 
 async function dispatchX(postText) {
-  const { TWITTER_API_KEY, TWITTER_API_SECRET, TWITTER_ACCESS_TOKEN, TWITTER_ACCESS_SECRET } = process.env;
+  const {
+    TWITTER_API_KEY, TWITTER_API_SECRET,
+    TWITTER_ACCESS_TOKEN, TWITTER_ACCESS_SECRET,
+  } = process.env;
 
   const hasCredentials = TWITTER_API_KEY && TWITTER_API_SECRET &&
                          TWITTER_ACCESS_TOKEN && TWITTER_ACCESS_SECRET;
 
   if (!hasCredentials) {
-    // No credentials — log mode
-    console.log('[X Dispatch] Credentials absent. Logging post:\n', postText);
-    return {
-      mode:   'log',
-      status: 'queued',
-      text:   postText,
-      note:   'Set TWITTER_* env vars to enable live posting',
-    };
+    console.log('[X Dispatch] Credentials absent — log mode:\n', postText);
+    return { mode: 'log', status: 'queued', text: postText,
+             note: 'Set TWITTER_* env vars to enable live posting' };
   }
 
-  // Live post via Twitter API v2
-  const { default: OAuth } = await import('oauth-1.0a');
-  const crypto = await import('crypto');
-
-  const oauth = new OAuth({
-    consumer:         { key: TWITTER_API_KEY, secret: TWITTER_API_SECRET },
-    signature_method: 'HMAC-SHA1',
-    hash_function(base, key) {
-      return crypto.createHmac('sha1', key).update(base).digest('base64');
-    },
+  const url         = 'https://api.twitter.com/2/tweets';
+  const authHeader  = oauthSign({
+    method: 'POST', url,
+    apiKey:        TWITTER_API_KEY,
+    apiSecret:     TWITTER_API_SECRET,
+    accessToken:   TWITTER_ACCESS_TOKEN,
+    accessSecret:  TWITTER_ACCESS_SECRET,
   });
 
-  const url   = 'https://api.twitter.com/2/tweets';
-  const token = { key: TWITTER_ACCESS_TOKEN, secret: TWITTER_ACCESS_SECRET };
-  const authHeader = oauth.toHeader(oauth.authorize({ url, method: 'POST' }, token));
+  const { status, body } = await httpsPost(url, { Authorization: authHeader }, { text: postText });
 
-  const fetch = (await import('node-fetch')).default;
-  const resp  = await fetch(url, {
-    method:  'POST',
-    headers: { ...authHeader, 'Content-Type': 'application/json' },
-    body:    JSON.stringify({ text: postText }),
-  });
+  if (status < 200 || status >= 300) {
+    throw new Error(`Twitter API ${status}: ${JSON.stringify(body)}`);
+  }
 
-  const data = await resp.json();
-  if (!resp.ok) throw new Error(`Twitter API error: ${JSON.stringify(data)}`);
-
-  return { mode: 'live', status: 'posted', tweet_id: data.data?.id };
+  return { mode: 'live', status: 'posted', tweet_id: body.data?.id, text: postText };
 }
 
 // ─── Main Dispatcher ─────────────────────────────────────────────────────────
